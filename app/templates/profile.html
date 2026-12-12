@@ -40,13 +40,24 @@
 <section>
   <h2 class="section-title">Posledních 30 dní</h2>
   <div class="card chart-card">
-    <svg viewBox="0 0 {{ chart.W }} {{ chart.H }}" class="chart" preserveAspectRatio="none" role="img" aria-label="Graf denních kliků">
-      {% for b in chart.bars %}
-      <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="2" class="{% if b.done %}done{% endif %}"><title>{{ b.title }}</title></rect>
-      {% endfor %}
-      <line x1="0" x2="{{ chart.W }}" y1="{{ chart.goal_y }}" y2="{{ chart.goal_y }}" class="goal-line"/>
-    </svg>
-    <div class="chart-axis muted small"><span>{{ chart.first }}</span><span>cíl {{ ctx.goal }}</span><span>dnes</span></div>
+    <div class="chart-detail" data-chart-detail aria-live="polite">
+      <button type="button" class="chart-step" data-step="-1" aria-label="Předchozí den">‹</button>
+      <div class="chart-info"><strong data-d-label></strong><span data-d-value></span><em data-d-state></em></div>
+      <button type="button" class="chart-step" data-step="1" aria-label="Další den">›</button>
+    </div>
+    <div class="chart-body">
+      <div class="chart-wrap"><div class="chart-plot" data-chart>
+        <svg viewBox="0 0 {{ chart.W }} {{ chart.H }}" class="chart" preserveAspectRatio="none" role="img" aria-label="Graf denních kliků">
+          {% for b in chart.bars %}
+          <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="2" class="{% if b.done %}done{% endif %}" data-label="{{ b.label }}" data-v="{{ b.v }}" data-goal="{{ b.goal }}"></rect>
+          {% endfor %}
+          <line x1="0" x2="{{ chart.W }}" y1="{{ chart.goal_y }}" y2="{{ chart.goal_y }}" class="goal-line"/>
+        </svg>
+        {% for t in chart.ticks %}<span class="chart-tick" style="bottom: {{ t.by }}%">{{ t.label }}</span>{% endfor %}
+      </div></div>
+      <div class="chart-axis muted small"><span>{{ chart.first }}</span><span>cíl {{ ctx.goal }}</span><span>dnes</span></div>
+    </div>
+    <p class="chart-hint muted small">Klepni nebo táhni prstem po grafu pro detail dne</p>
   </div>
 </section>
 

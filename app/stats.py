@@ -176,9 +176,14 @@ def chart(totals: dict[date, int], ctx: Ctx, days: int = 30) -> dict:
                 "h": round(h, 2),
                 "done": v >= ctx.goal_on(x),
                 "title": f"{timeutil.fmt_date(x)}: {v}",
+                "v": v,
+                "goal": ctx.goal_on(x),
+                "label": timeutil.day_label(x, end),
             }
         )
+    ticks = [{"label": 0, "by": 0}, {"label": ctx.goal, "by": round(ctx.goal / top * 100, 2)}]
     return {
+        "ticks": ticks,
         "W": W,
         "H": H,
         "bars": bars,

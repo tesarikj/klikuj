@@ -41,6 +41,78 @@
     r.addEventListener("change", () => location.replace(i === 0 ? "/" : "/?day=" + r.value));
   });
 
+  // Profile chart: pick a day by touch/drag/click, or with the arrow buttons
+  document.querySelectorAll("[data-chart]").forEach((plot) => {
+    const card = plot.closest(".chart-card");
+    const bars = [...plot.querySelectorAll("rect")];
+    if (!card || !bars.length) return;
+    const lab = card.querySelector("[data-d-label]");
+    const val = card.querySelector("[data-d-value]");
+    const state = card.querySelector("[data-d-state]");
+    const prev = card.querySelector('[data-step="-1"]');
+    const next = card.querySelector('[data-step="1"]');
+    const svg = plot.querySelector("svg");
+    const vb = svg.viewBox.baseVal;
+    const slot = vb.width / bars.length;
+    // highlight band behind the selected day (also visible for days with 0 clicks)
+    const band = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    band.setAttribute("class", "sel-band");
+    band.setAttribute("y", 0);
+    band.setAttribute("width", slot);
+    band.setAttribute("height", vb.height);
+    band.setAttribute("rx", 3);
+    svg.insertBefore(band, svg.firstChild);
+    let cur = -1;
+
+    const select = (i) => {
+      i = Math.max(0, Math.min(bars.length - 1, i));
+      cur = i;
+      band.setAttribute("x", i * slot);
+      const b = bars[i];
+      const v = Number(b.dataset.v);
+      const goal = Number(b.dataset.goal);
+      lab.textContent = b.dataset.label;
+      val.textContent = v + " / " + goal;
+      state.textContent = v >= goal ? "splněno" : v ? "chybí " + (goal - v) : "nic";
+      state.classList.toggle("ok", v >= goal);
+      prev.disabled = i === 0;
+      next.disabled = i === bars.length - 1;
+    };
+    const at = (e) => {
+      const r = plot.getBoundingClientRect();
+      return Math.floor(((e.clientX - r.left) / r.width) * bars.length);
+    };
+
+    // Mouse: select immediately and on hover/drag. Touch: select on a tap (pointerup without movement) or on a
+    // clearly horizontal drag; a vertical gesture is a page scroll and must not change the selection.
+    let start = null;
+    let dragging = false;
+    plot.addEventListener("pointerdown", (e) => {
+      start = { x: e.clientX, y: e.clientY };
+      dragging = false;
+      if (e.pointerType === "mouse") select(at(e));
+    });
+    plot.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "mouse") return select(at(e));
+      if (!start) return;
+      const dx = Math.abs(e.clientX - start.x);
+      const dy = Math.abs(e.clientY - start.y);
+      if (!dragging && dx > 8 && dx > dy) dragging = true;
+      if (dragging) select(at(e));
+    });
+    plot.addEventListener("pointerup", (e) => {
+      if (e.pointerType !== "mouse" && start) {
+        const moved = Math.abs(e.clientX - start.x) > 8 || Math.abs(e.clientY - start.y) > 8;
+        if (dragging || !moved) select(at(e));
+      }
+      start = null;
+    });
+    plot.addEventListener("pointercancel", () => { start = null; dragging = false; });
+    prev.addEventListener("click", () => select(cur - 1));
+    next.addEventListener("click", () => select(cur + 1));
+    select(bars.length - 1); // default: today
+  });
+
   // Profile calendar: show the most recent weeks (on the right)
   document.querySelectorAll(".heat-grid").forEach((g) => (g.scrollLeft = g.scrollWidth));
 
